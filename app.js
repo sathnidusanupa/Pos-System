@@ -128,6 +128,7 @@ const pos = {
 
         items.forEach(p => {
             const card = document.createElement('div');
+            card.onclick = () => cart.add(p);
             card.className = "bg-slate-800 rounded-2xl p-3 shadow-lg border border-slate-700/50 hover:border-primary/50 transition-all cursor-pointer group relative overflow-hidden";
             card.onclick = () => cart.add(p);
 
@@ -151,6 +152,84 @@ const pos = {
             `;
             grid.appendChild(card);
         });
+    }
+};
+
+const cart = {
+    items: [],
+
+    add: (product) => {
+        // Check if exists
+        const existing = cart.items.find(i => i.id === product.id);
+        if (existing) {
+            existing.qty++;
+        } else {
+            cart.items.push({ ...product, qty: 1 });
+        }
+        cart.render();
+
+        // Play sound or feedback (Optional)
+    },
+
+    remove: (id) => {
+        cart.items = cart.items.filter(i => i.id !== id);
+        cart.render();
+    },
+
+    updateQty: (id, delta) => {
+        const item = cart.items.find(i => i.id === id);
+        if (item) {
+            item.qty += delta;
+            if (item.qty <= 0) cart.remove(id);
+            else cart.render();
+        }
+    },
+
+    clear: () => {
+        cart.items = [];
+        cart.render();
+    },
+
+    render: () => {
+        const container = document.getElementById('cart-items');
+        container.innerHTML = '';
+
+        let total = 0;
+
+        if (cart.items.length === 0) {
+            container.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-full text-slate-500 opacity-50">
+                    <i class="fa-solid fa-basket-shopping text-4xl mb-3"></i>
+                    <p>Cart is empty</p>
+                </div>`;
+        } else {
+            cart.items.forEach(item => {
+                const rowTotal = item.price * item.qty;
+                total += rowTotal;
+
+                const el = document.createElement('div');
+                el.className = "flex items-center gap-3 bg-slate-900/50 p-2 rounded-xl mb-2 border border-slate-700/50";
+                el.innerHTML = `
+                    <div class="w-12 h-12 rounded-lg bg-slate-800 flex items-center justify-center text-slate-400 font-bold border border-slate-700">
+                        ${item.name.charAt(0)}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h5 class="text-sm font-bold text-white truncate">${item.name}</h5>
+                        <p class="text-xs text-primary font-medium">Rs. ${item.price}</p>
+                    </div>
+                    <div class="flex items-center gap-2 bg-slate-800 rounded-lg p-1">
+                        <button onclick="cart.updateQty(${item.id}, -1)" class="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-white transition"><i class="fa-solid fa-minus text-xs"></i></button>
+                        <span class="text-sm font-bold w-4 text-center">${item.qty}</span>
+                        <button onclick="cart.updateQty(${item.id}, 1)" class="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-white transition"><i class="fa-solid fa-plus text-xs"></i></button>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        document.getElementById('cart-subtotal').innerText = 'Rs. ' + total.toFixed(2);
+        document.getElementById('cart-total').innerText = 'Rs. ' + total.toFixed(2);
+        document.getElementById('btn-total').innerText = 'Rs. ' + total.toFixed(2);
     }
 };
 
