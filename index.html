@@ -228,19 +228,49 @@
                     </div>
                 </div>
 
-                <!-- Cart Placeholder -->
+                <!-- Cart Section -->
                 <div class="col-span-12 lg:col-span-4 flex flex-col h-full">
-                    <div class="bg-slate-800 rounded-2xl flex-1 flex flex-col shadow-xl border border-slate-700 overflow-hidden">
-                        <div class="p-5 border-b border-slate-700">
+                    <div
+                        class="bg-slate-800 rounded-2xl flex-1 flex flex-col shadow-xl border border-slate-700 overflow-hidden">
+                        <div class="p-5 border-b border-slate-700 flex justify-between items-center">
                             <h3 class="font-bold text-lg">Current Order</h3>
+                            <button onclick="cart.clear()" class="text-xs text-red-400 hover:text-red-300">Clear
+                                All</button>
                         </div>
-                        <div class="flex-1 flex items-center justify-center text-slate-500 opacity-50">
-                            <i class="fa-solid fa-basket-shopping text-4xl mb-3"></i>
+
+                        <div class="flex-1 overflow-y-auto p-4 space-y-3" id="cart-items">
+                            <!-- Cart Items -->
+                            <div class="flex flex-col items-center justify-center h-full text-slate-500 opacity-50">
+                                <i class="fa-solid fa-basket-shopping text-4xl mb-3"></i>
+                                <p>Cart is empty</p>
+                            </div>
+                        </div>
+
+                        <div class="p-5 bg-slate-900 border-t border-slate-700 space-y-3">
+                            <div class="flex justify-between text-sm text-slate-400">
+                                <span>Subtotal</span>
+                                <span id="cart-subtotal">Rs. 0.00</span>
+                            </div>
+                            <div class="flex justify-between text-sm text-slate-400">
+                                <span>Tax (0%)</span>
+                                <span>Rs. 0.00</span>
+                            </div>
+                            <div
+                                class="flex justify-between text-xl font-bold text-white pt-2 border-t border-slate-800">
+                                <span>Total</span>
+                                <span id="cart-total" class="text-primary">Rs. 0.00</span>
+                            </div>
+
+                            <button onclick="checkout.showPaymentModal()"
+                                class="w-full py-4 mt-2 bg-gradient-to-r from-primary to-secondary rounded-xl font-bold text-white shadow-lg shadow-primary/25 hover:shadow-primary/40 transform hover:-translate-y-1 transition-all active:scale-95">
+                                Checkout <span id="btn-total">Rs. 0.00</span>
+                            </button>
                         </div>
                     </div>
                 </div>
             </div>
 
+            
             <!-- PRODUCTS VIEW (Hidden by default) -->
             <div id="view-products" class="hidden view-section">
                 <p class="text-slate-500">Products management coming soon...</p>
