@@ -128,7 +128,6 @@ const pos = {
 
         items.forEach(p => {
             const card = document.createElement('div');
-            card.onclick = () => cart.add(p);
             card.className = "bg-slate-800 rounded-2xl p-3 shadow-lg border border-slate-700/50 hover:border-primary/50 transition-all cursor-pointer group relative overflow-hidden";
             card.onclick = () => cart.add(p);
 
@@ -230,6 +229,279 @@ const cart = {
         document.getElementById('cart-subtotal').innerText = 'Rs. ' + total.toFixed(2);
         document.getElementById('cart-total').innerText = 'Rs. ' + total.toFixed(2);
         document.getElementById('btn-total').innerText = 'Rs. ' + total.toFixed(2);
+    }
+};
+
+const checkout = {
+    paymentType: 'cash',
+    workers: [],
+
+    loadWorkers: () => {
+        const saved = localStorage.getItem('pos_workers');
+        if (saved) {
+            checkout.workers = JSON.parse(saved);
+        } else {
+            checkout.workers = ['Admin'];
+        }
+        checkout.renderWorkers();
+    },
+
+    renderWorkers: () => {
+        const container = document.getElementById('worker-buttons');
+        if (!container) return;
+        container.innerHTML = '';
+        const currentWorker = document.getElementById('pay-worker-name').value;
+
+        checkout.workers.forEach(w => {
+            const wrapper = document.createElement('div');
+            wrapper.className = "flex bg-slate-800 rounded-lg overflow-hidden border border-slate-700 shadow-sm col-span-1";
+
+            const btn = document.createElement('button');
+            const isSelected = currentWorker === w;
+            btn.className = `px-3 py-2 font-bold text-sm transition flex-1 text-left truncate ${isSelected ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-slate-400 hover:text-white hover:bg-slate-700'}`;
+            btn.innerText = w;
+            btn.type = 'button';
+            btn.onclick = () => {
+                document.getElementById('pay-worker-name').value = w;
+                checkout.renderWorkers();
+            };
+
+            const delBtn = document.createElement('button');
+            delBtn.className = `px-3 flex items-center justify-center text-slate-500 hover:text-red-400 hover:bg-red-400/10 transition border-l border-slate-700 ${isSelected ? 'border-primary/20 bg-primary/10' : ''}`;
+            delBtn.innerHTML = '<i class="fa-solid fa-times text-xs"></i>';
+            delBtn.title = "Remove Cashier";
+            delBtn.type = 'button';
+            delBtn.onclick = () => checkout.removeWorker(w);
+
+            wrapper.appendChild(btn);
+            wrapper.appendChild(delBtn);
+            container.appendChild(wrapper);
+        });
+
+        if (!currentWorker && checkout.workers.length > 0) {
+            document.getElementById('pay-worker-name').value = checkout.workers[0];
+            checkout.renderWorkers();
+        }
+    },
+
+    addWorker: () => {
+        const name = prompt("Enter new cashier name:");
+        if (name && name.trim()) {
+            const trimmed = name.trim();
+            if (!checkout.workers.includes(trimmed)) {
+                checkout.workers.push(trimmed);
+                localStorage.setItem('pos_workers', JSON.stringify(checkout.workers));
+                document.getElementById('pay-worker-name').value = trimmed;
+                checkout.renderWorkers();
+            } else {
+                app.toast("Cashier already exists", "error");
+            }
+        }
+    },
+
+    removeWorker: (w) => {
+        if (confirm(`Remove cashier '${w}'?`)) {
+            checkout.workers = checkout.workers.filter(worker => worker !== w);
+            localStorage.setItem('pos_workers', JSON.stringify(checkout.workers));
+            const currentWorker = document.getElementById('pay-worker-name').value;
+            if (currentWorker === w) {
+                document.getElementById('pay-worker-name').value = '';
+            }
+            checkout.renderWorkers();
+        }
+    },
+
+
+    setPaymentType: (type) => {
+        checkout.paymentType = type;
+        const btnCash = document.getElementById('pay-type-cash');
+        const btnCredit = document.getElementById('pay-type-credit');
+        const sectionCash = document.getElementById('pay-cash-section');
+        const sectionCredit = document.getElementById('pay-credit-section');
+        const sectionCustomer = document.getElementById('pay-customer-section');
+
+        if (type === 'cash') {
+            btnCash.classList.remove('bg-slate-800', 'text-slate-400', 'hover:text-white');
+            btnCash.classList.add('bg-green-500', 'text-white', 'shadow-lg');
+
+            btnCredit.classList.remove('bg-yellow-500', 'text-black', 'shadow-lg');
+            btnCredit.classList.add('text-slate-400', 'hover:text-white');
+
+            sectionCash.classList.remove('hidden');
+            sectionCredit.classList.add('hidden');
+            sectionCustomer.classList.add('hidden');
+        } else {
+            btnCash.classList.remove('bg-green-500', 'text-white', 'shadow-lg');
+            btnCash.classList.add('bg-slate-800', 'text-slate-400', 'hover:text-white');
+
+            btnCredit.classList.remove('text-slate-400', 'hover:text-white');
+            btnCredit.classList.add('bg-yellow-500', 'text-black', 'shadow-lg');
+
+            sectionCash.classList.add('hidden');
+            sectionCredit.classList.remove('hidden');
+            sectionCustomer.classList.remove('hidden');
+
+            // Populate customers dropdown
+            customers.populateSelect();
+        }
+    },
+
+    showPaymentModal: () => {
+        if (cart.items.length === 0) {
+            app.toast("Cart is empty!", "error");
+            return;
+        }
+
+        const total = cart.items.reduce((acc, item) => acc + (item.price * item.qty), 0);
+        document.getElementById('pay-total').innerText = 'Rs. ' + total.toFixed(2);
+        document.getElementById('pay-credit-total').innerText = 'Rs. ' + total.toFixed(2);
+
+        // Reset to cash
+        checkout.setPaymentType('cash');
+        document.getElementById('pay-input').value = '';
+        document.getElementById('pay-balance').innerText = 'Rs. 0.00';
+
+        const modal = document.getElementById('modal-payment');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        checkout.loadWorkers();
+    },
+
+    closeModal: () => {
+        const modal = document.getElementById('modal-payment');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    },
+
+    calculateBalance: () => {
+        const total = cart.items.reduce((acc, item) => acc + (item.price * item.qty), 0);
+        const cash = parseFloat(document.getElementById('pay-input').value) || 0;
+        const balance = cash - total;
+
+        const balanceEl = document.getElementById('pay-balance');
+        balanceEl.innerText = 'Rs. ' + balance.toFixed(2);
+
+        if (balance < 0) balanceEl.className = "text-3xl font-bold text-red-500";
+        else balanceEl.className = "text-3xl font-bold text-green-500";
+    },
+
+    process: async () => {
+        const workerName = document.getElementById('pay-worker-name').value.trim();
+        if (!workerName) {
+            app.toast("Please enter Cashier / Worker Name!", "error");
+            return;
+        }
+
+        const total = cart.items.reduce((acc, item) => acc + (item.price * item.qty), 0);
+        let cash = 0;
+        let customerId = null;
+        let balance = 0;
+
+        if (checkout.paymentType === 'cash') {
+            cash = parseFloat(document.getElementById('pay-input').value) || 0;
+            if (cash < total) {
+                app.toast("Insufficient Cash!", "error");
+                return;
+            }
+            balance = cash - total;
+        } else {
+            // Credit
+            customerId = document.getElementById('pay-customer-select').value;
+            if (!customerId) {
+                app.toast("Please select a customer for credit!", "error");
+                return;
+            }
+            cash = 0;
+            balance = -total; // Negative balance indicates debt in this context contextually, but for order record keeping:
+            // Actually, balance in order usually means change given. For credit, change is 0.
+            balance = 0;
+        }
+
+        const order = {
+            timestamp: Date.now(),
+            total: total,
+            cash: cash,
+            balance: balance,
+            items: JSON.parse(JSON.stringify(cart.items)),
+            paymentType: checkout.paymentType,
+            customerId: customerId ? parseInt(customerId) : null,
+            workerName: workerName
+        };
+
+        try {
+            const orderId = await db.orders.add(order);
+
+            // Update stock
+            for (const item of cart.items) {
+                const product = await db.products.get(item.id);
+                if (product) {
+                    await db.products.update(item.id, { stock: product.stock - item.qty });
+                }
+            }
+
+            if (checkout.paymentType === 'credit' && customerId) {
+                const customer = await db.customers.get(parseInt(customerId));
+                if (customer) {
+                    await db.customers.update(parseInt(customerId), { balance: (customer.balance || 0) + total });
+                }
+            } else {
+                // Cash Sale Transaction
+                await db.transactions.add({
+                    type: 'sale',
+                    amount: total,
+                    timestamp: Date.now(),
+                    label: `Order #${orderId}`,
+                    customerId: null
+                });
+            }
+
+            checkout.printBill(order, orderId);
+
+            app.toast(checkout.paymentType === 'credit' ? "Added to Credit Ledger!" : "Order processed!");
+            checkout.closeModal();
+            cart.clear();
+            await pos.refresh();
+        } catch (e) {
+            console.error(e);
+            app.toast("Transaction Failed", "error");
+        }
+    },
+
+    printBill: (order, id) => {
+        const now = new Date();
+        document.getElementById('bill-date').innerText = now.toLocaleDateString();
+        document.getElementById('bill-time').innerText = now.toLocaleTimeString();
+        document.getElementById('bill-id').innerText = '#' + id;
+        document.getElementById('bill-worker').innerText = order.workerName || 'N/A';
+
+        const tbody = document.getElementById('bill-items');
+        tbody.innerHTML = '';
+
+        order.items.forEach(item => {
+            tbody.innerHTML += `
+                <tr>
+                    <td style="text-align: left;">${item.name}</td>
+                    <td style="text-align: right;">${item.qty}</td>
+                    <td style="text-align: right;">${item.price}</td>
+                    <td style="text-align: right;">${item.price * item.qty}</td>
+                </tr>
+            `;
+        });
+
+        document.getElementById('bill-total').innerText = order.total.toFixed(2);
+
+        if (order.paymentType === 'credit') {
+            document.getElementById('bill-cash').innerText = "CREDIT";
+            document.getElementById('bill-balance').innerText = "0.00";
+        } else {
+            document.getElementById('bill-cash').innerText = order.cash.toFixed(2);
+            document.getElementById('bill-balance').innerText = order.balance.toFixed(2);
+        }
+
+        document.body.classList.add('print-bill');
+        window.print();
+        setTimeout(() => document.body.classList.remove('print-bill'), 1000);
     }
 };
 
