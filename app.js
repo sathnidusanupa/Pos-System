@@ -505,7 +505,140 @@ const checkout = {
     }
 };
 
+const inventory = {
+    init: () => {
+        // Setup Add form listener
+        document.getElementById('form-add-product').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+
+            // Validate
+            if (!data.name || !data.price) return;
+
+            const product = {
+                name: data.name,
+                price: parseFloat(data.price),
+                stock: parseInt(data.stock) || 0,
+                category: data.category || 'Novels'
+            };
+
+            await db.products.add(product);
+            app.toast("Product Added Successfully");
+            inventory.closeModal();
+            inventory.load();
+            await pos.refresh();
+            e.target.reset();
+        });
+
+        // Setup Edit form listener
+        document.getElementById('form-edit-product').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = parseInt(document.getElementById('edit-product-id').value);
+            const name = document.getElementById('edit-product-name').value;
+            const price = parseFloat(document.getElementById('edit-product-price').value);
+            const stock = parseInt(document.getElementById('edit-product-stock').value) || 0;
+            const category = document.getElementById('edit-product-category').value;
+
+            if (!name || !price) return;
+
+            await db.products.update(id, { name, price, stock, category });
+            app.toast("Product Updated Successfully");
+            inventory.closeEditModal();
+            inventory.load();
+            await pos.refresh();
+        });
+    },
+
+    load: async () => {
+        const products = await db.products.toArray();
+        const tbody = document.getElementById('inventory-table');
+        tbody.innerHTML = '';
+
+        products.forEach(p => {
+            const tr = document.createElement('tr');
+            tr.className = "hover:bg-slate-700/30 transition";
+            tr.innerHTML = `
+                <td class="p-4 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-slate-700 flex items-center justify-center text-slate-400 font-bold text-xs border border-slate-600">
+                        ${p.name.charAt(0)}
+                    </div>
+                    <span class="font-medium text-white">${p.name}</span>
+                </td>
+                <td class="p-4 text-slate-400">${p.category}</td>
+                <td class="p-4 text-white font-mono">Rs. ${p.price}</td>
+                <td class="p-4">
+                    <span class="px-2 py-1 rounded text-xs font-bold ${p.stock < 10 ? 'bg-red-500/20 text-red-400' : 'bg-green-500/20 text-green-400'}">
+                        ${p.stock} in stock
+                    </span>
+                </td>
+                <td class="p-4 text-center">
+                    <button onclick="inventory.showEditModal(${p.id})" class="text-slate-500 hover:text-primary transition mr-3" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                    <button onclick="inventory.delete(${p.id})" class="text-slate-500 hover:text-red-400 transition" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    },
+
+    delete: async (id) => {
+        if (confirm("Are you sure?")) {
+            await db.products.delete(id);
+            app.toast("Product Deleted");
+            inventory.load();
+        }
+    },
+
+    showAddModal: () => {
+        const modal = document.getElementById('modal-overlay');
+        const content = document.getElementById('modal-add-product');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        // Timeout to allow display:flex to apply before opacity transition
+        setTimeout(() => {
+            content.classList.remove('scale-95', 'opacity-0');
+            content.classList.add('scale-100', 'opacity-100');
+        }, 10);
+    },
+
+    closeModal: () => {
+        const modal = document.getElementById('modal-overlay');
+        const content = document.getElementById('modal-add-product');
+
+        content.classList.remove('scale-100', 'opacity-100');
+        content.classList.add('scale-95', 'opacity-0');
+
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }, 300);
+    },
+
+    showEditModal: async (id) => {
+        const product = await db.products.get(id);
+        if (!product) return;
+
+        document.getElementById('edit-product-id').value = product.id;
+        document.getElementById('edit-product-name').value = product.name;
+        document.getElementById('edit-product-price').value = product.price;
+        document.getElementById('edit-product-stock').value = product.stock;
+        document.getElementById('edit-product-category').value = product.category;
+
+        const modal = document.getElementById('modal-edit-product');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    },
+
+    closeEditModal: () => {
+        const modal = document.getElementById('modal-edit-product');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+};
+
 
 document.addEventListener('DOMContentLoaded', () => {
     app.init();
+    inventory.init();
 });
