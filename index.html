@@ -308,6 +308,106 @@
 
     <script src="db.js"></script>
     <script src="app.js"></script>
+<!-- Modals -->
+    <div id="modal-overlay"
+        class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden items-center justify-center">
+        <!-- Add Product Modal -->
+        <div id="modal-add-product"
+            class="bg-slate-800 rounded-2xl w-full max-w-md p-6 border border-slate-700 shadow-2xl transform transition-all scale-95 opacity-0">
+            <h3 class="text-xl font-bold mb-4">Add New Product</h3>
+            <form id="form-add-product" class="space-y-4">
+                <div>
+                    <label class="block text-xs uppercase text-slate-400 mb-1">Product Name</label>
+                    <input type="text" name="name" required
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:border-primary outline-none transition">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs uppercase text-slate-400 mb-1">Price (Rs)</label>
+                        <input type="number" name="price" required
+                            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:border-primary outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase text-slate-400 mb-1">Stock</label>
+                        <input type="number" name="stock"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:border-primary outline-none transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs uppercase text-slate-400 mb-1">Category</label>
+                    <select name="category"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:border-primary outline-none transition text-slate-300">
+                        <option value="Novels">Novels</option>
+                        <option value="Stationery">Stationery</option>
+                        <option value="Education">Education</option>
+                        <option value="Office">Office</option>
+                    </select>
+                </div>
+
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="inventory.closeModal()"
+                        class="flex-1 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 transition">Cancel</button>
+                    <button type="submit"
+                        class="flex-1 py-2 rounded-lg bg-primary hover:bg-indigo-600 font-bold transition">Save
+                        Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    
+<!-- Edit Product Modal -->
+    <div id="modal-edit-product"
+        class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden items-center justify-center">
+        <div
+            class="bg-slate-800 rounded-2xl w-full max-w-md p-6 border border-slate-700 shadow-2xl transform transition-all">
+            <h3 class="text-xl font-bold mb-4"><i class="fa-solid fa-pen-to-square text-primary mr-2"></i>Edit Product
+            </h3>
+            <form id="form-edit-product" class="space-y-4">
+                <input type="hidden" id="edit-product-id" />
+                <div>
+                    <label class="block text-xs uppercase text-slate-400 mb-1">Product Name</label>
+                    <input type="text" id="edit-product-name" required
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:border-primary outline-none transition">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs uppercase text-slate-400 mb-1">Price (Rs)</label>
+                        <input type="number" id="edit-product-price" required
+                            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:border-primary outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase text-slate-400 mb-1">Stock</label>
+                        <input type="number" id="edit-product-stock"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:border-primary outline-none transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs uppercase text-slate-400 mb-1">Category</label>
+                    <select id="edit-product-category"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:border-primary outline-none transition text-slate-300">
+                        <option value="Novels">Novels</option>
+                        <option value="Stationery">Stationery</option>
+                        <option value="Education">Education</option>
+                        <option value="Office">Office</option>
+                    </select>
+                </div>
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="inventory.closeEditModal()"
+                        class="flex-1 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 transition">Cancel</button>
+                    <button type="submit"
+                        class="flex-1 py-2 rounded-lg bg-primary hover:bg-indigo-600 font-bold transition">Update
+                        Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    </div>
+    </div>
+
+    
+
 </body>
 
 </html>
