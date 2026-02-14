@@ -3,9 +3,10 @@
 const db = new Dexie('SithminaBookShop_DB');
 
 // Define Schema
-db.version(2).stores({
+db.version(3).stores({
     products: '++id, name, category, price, stock',
-    orders: '++id, timestamp, total, paymentType',
+    orders: '++id, timestamp, total, paymentType, customerId',
+    customers: '++id, name, phone, balance',
 });
 
 // Seed data if empty
