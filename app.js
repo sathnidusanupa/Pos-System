@@ -638,7 +638,147 @@ const inventory = {
 };
 
 
+const customers = {
+    init: () => {
+        // Form Listener
+        document.getElementById('form-add-customer').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+
+            if (!data.name) return;
+
+            await db.customers.add({
+                name: data.name,
+                phone: data.phone || '',
+                balance: 0
+            });
+
+            app.toast("Customer Added!");
+            customers.closeModal();
+            if (app.currentState === 'customers') customers.load();
+            if (document.getElementById('modal-payment').classList.contains('flex')) {
+                // If payment modal is open, refresh select
+                customers.populateSelect();
+            }
+            e.target.reset();
+        });
+    },
+
+    load: async () => {
+        const list = await db.customers.toArray();
+        const grid = document.getElementById('customers-grid');
+        grid.innerHTML = '';
+
+        if (list.length === 0) {
+            grid.innerHTML = `<div class="col-span-full text-center text-slate-500 py-10">No customers found</div>`;
+            return;
+        }
+
+        list.forEach(c => {
+            const card = document.createElement('div');
+            card.className = "bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-lg relative overflow-hidden group hover:border-yellow-500/50 transition-all";
+
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-4">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-yellow-500 to-orange-600 flex items-center justify-center text-black font-bold text-xl">
+                        ${c.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div class="bg-slate-900 px-3 py-1 rounded-lg border border-slate-700">
+                        <span class="text-xs text-slate-400">Total Debt</span>
+                    </div>
+                </div>
+                
+                <h4 class="text-xl font-bold text-white mb-1">${c.name}</h4>
+                <p class="text-slate-400 text-sm mb-4"><i class="fa-solid fa-phone text-xs mr-2"></i> ${c.phone || 'N/A'}</p>
+                
+                <div class="mb-4">
+                    <p class="text-3xl font-bold ${c.balance > 0 ? 'text-red-400' : 'text-green-400'}">Rs. ${c.balance.toFixed(2)}</p>
+                </div>
+
+                <div class="flex gap-2">
+                     <button onclick="customers.settle(${c.id})" class="flex-1 bg-slate-700 hover:bg-slate-600 py-2 rounded-lg text-sm font-medium transition text-white">Settle</button>
+                     <button onclick="customers.delete(${c.id})" class="w-10 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-lg flex items-center justify-center transition"><i class="fa-solid fa-trash text-sm"></i></button>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    },
+
+    settle: async (id) => {
+        const amount = prompt("Enter amount to settle (pay):");
+        if (amount === null) return;
+
+        const val = parseFloat(amount);
+        if (isNaN(val) || val <= 0) {
+            app.toast("Invalid amount", "error");
+            return;
+        }
+
+        const customer = await db.customers.get(id);
+        if (customer) {
+            const newBalance = customer.balance - val;
+            await db.customers.update(id, { balance: newBalance });
+
+            // Log Transaction
+            await db.transactions.add({
+                type: 'credit_payment',
+                amount: val,
+                timestamp: Date.now(),
+                label: `Payment from ${customer.name}`,
+                customerId: id
+            });
+
+            app.toast(`Payment of Rs. ${val} recorded!`);
+            customers.load();
+        }
+    },
+
+    delete: async (id) => {
+        if (confirm("Delete this customer? This will remove their debt history.")) {
+            await db.customers.delete(id);
+            customers.load();
+            app.toast("Customer removed");
+        }
+    },
+
+    populateSelect: async () => {
+        const list = await db.customers.toArray();
+        const select = document.getElementById('pay-customer-select');
+        select.innerHTML = '<option value="">Select Customer...</option>';
+        list.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.innerText = `${c.name} (Debt: ${c.balance.toFixed(2)})`;
+            select.appendChild(opt);
+        });
+    },
+
+    showAddModal: () => {
+        const modal = document.getElementById('modal-add-customer');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => {
+            modal.querySelector('div').classList.remove('scale-95', 'opacity-0');
+            modal.querySelector('div').classList.add('scale-100', 'opacity-100');
+        }, 10);
+    },
+
+    closeModal: () => {
+        const modal = document.getElementById('modal-add-customer');
+        modal.querySelector('div').classList.remove('scale-100', 'opacity-100');
+        modal.querySelector('div').classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }, 300);
+    }
+};
+
+
 document.addEventListener('DOMContentLoaded', () => {
     app.init();
     inventory.init();
+    customers.init();
 });
+
