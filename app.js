@@ -638,6 +638,48 @@ const inventory = {
 };
 
 
+const orders = {
+    load: async () => {
+        const list = await db.orders.reverse().toArray();
+        const tbody = document.getElementById('orders-table');
+        tbody.innerHTML = '';
+
+        if (list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-500">No orders yet</td></tr>`;
+            return;
+        }
+
+        list.forEach(o => {
+            const date = new Date(o.timestamp).toLocaleString();
+            const itemCount = o.items.reduce((acc, i) => acc + i.qty, 0);
+
+            const tr = document.createElement('tr');
+            tr.className = "hover:bg-slate-700/30 transition";
+            tr.innerHTML = `
+                <td class="p-4 text-slate-400 font-mono text-xs">#${o.id}</td>
+                <td class="p-4 text-white">${date}</td>
+                <td class="p-4 text-slate-300 font-medium">${o.workerName || 'N/A'}</td>
+                <td class="p-4 text-slate-300">
+                    <div class="tooltip relative group">
+                        <span>${itemCount} Items</span>
+                        <div class="absolute bottom-full left-0 mb-2 w-48 bg-black text-xs p-2 rounded hidden group-hover:block z-50">
+                            ${o.items.map(i => `${i.qty}x ${i.name}`).join('<br>')}
+                        </div>
+                    </div>
+                </td>
+                <td class="p-4 text-primary font-bold">Rs. ${o.total.toFixed(2)}</td>
+                <td class="p-4 text-center">
+                    <span class="px-2 py-1 rounded text-xs font-bold ${o.paymentType === 'credit' ? 'bg-yellow-500/20 text-yellow-400' : 'bg-green-500/20 text-green-400'}">
+                        ${o.paymentType === 'credit' ? 'Credit' : 'Paid'}
+                    </span>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+};
+
+
 const customers = {
     init: () => {
         // Form Listener
