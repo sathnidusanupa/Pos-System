@@ -316,10 +316,35 @@
 
             
 
-            <!-- ORDERS VIEW -->
+            <!-- ORDERS VIEW (Hidden) -->
             <div id="view-orders" class="hidden view-section">
-                <p class="text-slate-500">Order history coming soon...</p>
+                <h3 class="text-xl font-bold mb-6">Order History</h3>
+                <div class="bg-slate-800 rounded-xl overflow-hidden border border-slate-700">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-900/50 text-slate-400 text-xs uppercase">
+                            <tr>
+                                <th class="p-4">Order ID</th>
+                                <th class="p-4">Date</th>
+                                <th class="p-4">Cashier</th>
+                                <th class="p-4">Items</th>
+                                <th class="p-4">Total</th>
+                                <th class="p-4 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-table" class="text-sm divide-y divide-slate-700">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
             </div>
+
+            
+
+            <!-- STATS VIEW -->
+            <div id="view-stats" class="hidden view-section">
+                <p class="text-slate-500">Reports dashboard coming soon...</p>
+            </div>
+
 
         </div>
     </main>
