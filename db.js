@@ -1,12 +1,14 @@
 
 // Initialize Dexie Database
-const db = new Dexie('SithminaBookShop_DB');
+const db = new Dexie('SithminaBookShop_DB'); // New DB Name to clear images
 
 // Define Schema
-db.version(3).stores({
-    products: '++id, name, category, price, stock',
-    orders: '++id, timestamp, total, paymentType, customerId',
-    customers: '++id, name, phone, balance',
+db.version(4).stores({
+    products: '++id, name, category, price, stock', // Index name, category for searching
+    orders: '++id, timestamp, total, paymentType, customerId, workerName',
+    customers: '++id, name, phone, balance', // Balance tracks total amount owed
+    transactions: '++id, type, amount, timestamp, label, customerId', // type: 'sale', 'credit_payment'
+    settings: 'key'
 });
 
 // Seed data if empty
