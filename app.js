@@ -818,9 +818,176 @@ const customers = {
 };
 
 
+const stats = {
+    init: () => {
+        document.getElementById('form-expense').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const desc = document.getElementById('expense-desc').value;
+            const source = document.getElementById('expense-source').value; // 'drawer' or 'external'
+            const amount = parseFloat(document.getElementById('expense-amount').value);
+
+            if (!desc || isNaN(amount) || amount <= 0) {
+                app.toast("Invalid expense details", "error");
+                return;
+            }
+
+            await db.transactions.add({
+                type: 'expense',
+                amount: amount,
+                timestamp: Date.now(),
+                label: desc,
+                source: source
+            });
+
+            app.toast("Expense Recorded!");
+            stats.closeExpenseModal();
+            e.target.reset();
+        });
+
+        document.getElementById('form-cash-drop').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const desc = document.getElementById('drop-desc').value || 'Cash Drop';
+            const amount = parseFloat(document.getElementById('drop-amount').value);
+
+            if (isNaN(amount) || amount <= 0) {
+                app.toast("Invalid amount", "error");
+                return;
+            }
+
+            await db.transactions.add({
+                type: 'cash_drop',
+                amount: amount,
+                timestamp: Date.now(),
+                label: desc
+            });
+
+            app.toast("Cash Drop Recorded!");
+            stats.closeCashDropModal();
+            e.target.reset();
+        });
+    },
+
+    showExpenseModal: () => {
+        const modal = document.getElementById('modal-expense');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.getElementById('expense-desc').focus();
+    },
+
+    closeExpenseModal: () => {
+        const modal = document.getElementById('modal-expense');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    },
+
+    showCashDropModal: () => {
+        const modal = document.getElementById('modal-cash-drop');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.getElementById('drop-amount').focus();
+    },
+
+    closeCashDropModal: () => {
+        const modal = document.getElementById('modal-cash-drop');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    },
+
+    load: async () => {
+        const orders = await db.orders.toArray();
+
+        // 1. Total Revenue
+        const revenue = orders.reduce((acc, o) => acc + o.total, 0);
+        document.getElementById('stat-revenue').innerText = 'Rs. ' + revenue.toLocaleString();
+
+        // 2. Total Orders
+        document.getElementById('stat-orders').innerText = orders.length;
+
+        // 3. Today's Sales
+        const today = new Date().setHours(0, 0, 0, 0);
+        const daily = orders.filter(o => new Date(o.timestamp).setHours(0, 0, 0, 0) === today)
+            .reduce((acc, o) => acc + o.total, 0);
+        document.getElementById('stat-daily').innerText = 'Rs. ' + daily.toLocaleString();
+
+        // 4. Set date picker to today
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        document.getElementById('report-date-picker').value = `${yyyy}-${mm}-${dd}`;
+
+        // 5. Top Products
+        const productMap = {};
+        orders.forEach(o => {
+            o.items.forEach(i => {
+                if (!productMap[i.name]) productMap[i.name] = { qty: 0, revenue: 0 };
+                productMap[i.name].qty += i.qty;
+                productMap[i.name].revenue += (i.price * i.qty);
+            });
+        });
+
+        const topProducts = Object.entries(productMap)
+            .sort((a, b) => b[1].qty - a[1].qty)
+            .slice(0, 5);
+
+        const topList = document.getElementById('top-products-list');
+        topList.innerHTML = '';
+
+        if (topProducts.length === 0) {
+            topList.innerHTML = '<p class="text-slate-500">No sales data yet</p>';
+        } else {
+            topProducts.forEach(([name, data], index) => {
+                const percent = (data.revenue / revenue) * 100;
+                topList.innerHTML += `
+                    <div class="flex items-center gap-4">
+                        <span class="text-2xl font-bold text-slate-700 w-8">#${index + 1}</span>
+                        <div class="flex-1">
+                            <div class="flex justify-between mb-1">
+                                <span class="font-bold text-white">${name}</span>
+                                <span class="text-xs text-slate-400">${data.qty} sold</span>
+                            </div>
+                            <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
+                                <div class="bg-primary h-full rounded-full" style="width: ${percent}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // 6. Low Stock Alerts
+        const products = await db.products.toArray();
+        const lowStock = products.filter(p => p.stock < 10).sort((a, b) => a.stock - b.stock);
+        const lowStockList = document.getElementById('low-stock-list');
+        lowStockList.innerHTML = '';
+
+        if (lowStock.length === 0) {
+            lowStockList.innerHTML = '<p class="text-green-400 text-sm"><i class="fa-solid fa-check-circle mr-2"></i>All products are well stocked!</p>';
+        } else {
+            lowStock.forEach(p => {
+                const urgency = p.stock === 0 ? 'text-red-500' : p.stock < 5 ? 'text-orange-400' : 'text-amber-400';
+                const bgColor = p.stock === 0 ? 'bg-red-500/10 border-red-500/30' : p.stock < 5 ? 'bg-orange-500/10 border-orange-500/30' : 'bg-amber-500/10 border-amber-500/30';
+                lowStockList.innerHTML += `
+                    <div class="flex items-center justify-between p-3 rounded-lg ${bgColor} border">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-box ${urgency}"></i>
+                            <span class="text-white text-sm font-medium">${p.name}</span>
+                        </div>
+                        <span class="text-sm font-bold ${urgency}">${p.stock === 0 ? 'OUT OF STOCK' : p.stock + ' left'}</span>
+                    </div>
+                `;
+            });
+        }
+    },
+
+    
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     app.init();
+    stats.init();
     inventory.init();
     customers.init();
 });
+
 
