@@ -130,6 +130,7 @@ const pos = {
             const card = document.createElement('div');
             card.className = "bg-slate-800 rounded-2xl p-3 shadow-lg border border-slate-700/50 hover:border-primary/50 transition-all cursor-pointer group relative overflow-hidden";
             card.onclick = () => cart.add(p);
+            // Add to cart on click
 
             // Generate initials or icon
             const initial = p.name.charAt(0).toUpperCase();
@@ -949,6 +950,7 @@ const pos = {
             const card = document.createElement('div');
             card.className = "bg-slate-800 rounded-2xl p-3 shadow-lg border border-slate-700/50 hover:border-primary/50 transition-all cursor-pointer group relative overflow-hidden";
             card.onclick = () => cart.add(p);
+            // Add to cart on click
 
             // Generate initials or icon
             const initial = p.name.charAt(0).toUpperCase();
