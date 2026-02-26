@@ -1,3 +1,7 @@
+/**
+ * Database Configuration - Sithmina Communication POS
+ * Uses Dexie.js for IndexedDB management
+ */
 
 // Initialize Dexie Database
 const db = new Dexie('SithminaBookShop_DB'); // New DB Name to clear images
