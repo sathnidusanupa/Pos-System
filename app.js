@@ -1,3 +1,8 @@
+/**
+ * Super POS - Point of Sale Application
+ * Sithmina Communication Book Shop
+ * Built with vanilla JavaScript and Dexie.js
+ */
 
 const app = {
     currentState: 'pos',
